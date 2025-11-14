@@ -1,0 +1,502 @@
+{
+  "name": "clasificador_emails",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "includeSpamTrash": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -976,
+        80
+      ],
+      "id": "546df59a-b5ce-41bd-8156-6a8ea9f1c4d8",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7uI6dVH8YGByyuDX",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "= Analiza el siguiente email y clasifícalo en una de estas categorías:\n\n   1. URGENTE: \n      - Bancos (no promociones)\n      - Deudas o pagos vencidos\n      - Asuntos legales\n      - Emergencias médicas o familiares\n      \n   2. NORMAL:\n      - Emails personales de contactos conocidos\n      - Instituciones educativas\n      - Turnos médicos\n      - Newsletters suscritos\n      \n   3. SPAM:\n      - Promociones de empresas\n      - Emails masivos\n      - Remitentes desconocidos con ofertas\n      - Marketing no solicitado\n\n   Email:\n   Remitente: {{ $json.From }}\n   Asunto: {{ $json.Subject }}\n   Cuerpo: {{ $json.snippet }}\n   Etiquetas: {{ $json.labels[1].name }}\n\n   Devuelve SOLO un JSON con este formato:\n   {\n     \"clasificación\": \"URGENTE|NORMAL|SPAM\",\n     \"confianza\": 0.0-1.0,\n     \"razón\": \"breve explicación\"\n   }\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -768,
+        80
+      ],
+      "id": "029695b8-3caf-4fa3-af28-beec907708d0",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.message.content }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Clasificaciòn",
+              "description": "Aca colocaras la clasificacion del texto dentro de las opciones: NORMAL, URGENTE, SPAM"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        80
+      ],
+      "id": "58203231-0304-4809-b26d-67f051d41997",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output['Clasificaciòn'] }}",
+                    "rightValue": "NORMAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b6e7c309-3057-4409-b10f-e6f0c094eaf4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NORMAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7a6b2c7e-bfdf-439e-864d-bb152e38e224",
+                    "leftValue": "={{ $json.output['Clasificaciòn'] }}",
+                    "rightValue": "URGENTE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "URGENTE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cbc2662b-306d-4ed5-aeb2-6a55ae285c79",
+                    "leftValue": "={{ $json.output['Clasificaciòn'] }}",
+                    "rightValue": "SPAM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SPAM"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -32,
+        64
+      ],
+      "id": "aca2e79a-f02f-4f4b-89a9-4de91f6834f6",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "1890139839",
+        "text": "={{ $json.message.content }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        80
+      ],
+      "id": "3f98fe25-3461-4f89-8076-da6ede755aca",
+      "name": "notificar_telegram",
+      "webhookId": "80b8dedb-c41b-4e97-b4dd-0a3069042965",
+      "credentials": {
+        "telegramApi": {
+          "id": "Du0y3zZy0hSZJOU7",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Lee este texto urgente: {{ $('Message a model').item.json.message.content }} .\nEl remitente es este: {{ $('Gmail Trigger').item.json.From }}\nAhora notificame que es lo que dice en un mensaje corto de una oraciòn.\nPor ejemplo: \"Hola, te acaba de llegar un mail de *remitente*,te recomiendo que lo leas.\""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        224,
+        80
+      ],
+      "id": "4ccbf212-e492-4bcd-a0f2-d163755d5619",
+      "name": "crear_mensaje",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "emails",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Gmail Trigger').item.json.id }}"
+            },
+            {
+              "fieldId": "from",
+              "fieldValue": "={{ $('Gmail Trigger').item.json.From }}"
+            },
+            {
+              "fieldId": "message_body",
+              "fieldValue": "={{ $('Gmail Trigger').item.json.snippet }}"
+            },
+            {
+              "fieldId": "class",
+              "fieldValue": "={{ $('Information Extractor').item.json.output['Clasificaciòn'] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        80
+      ],
+      "id": "e77a0ffe-7a38-4d70-85ae-2cdd84724e45",
+      "name": "cargar_datos",
+      "credentials": {
+        "supabaseApi": {
+          "id": "mn8BXNRRKn1gSXWl",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsUnread",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        -144
+      ],
+      "id": "640f2419-95b9-4db4-ae45-95a7a5e29f65",
+      "name": "marcar_no_leido",
+      "webhookId": "68f57825-7390-4b80-9fc5-0f2bf807bbd1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7uI6dVH8YGByyuDX",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        288,
+        272
+      ],
+      "id": "3549fe15-f605-43a6-be1a-92e1d7b1efa8",
+      "name": "marcar_leido",
+      "webhookId": "7d82424f-1265-47a3-8487-4bebc4e375ba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7uI6dVH8YGByyuDX",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        592,
+        272
+      ],
+      "id": "08a86b6f-eee6-472f-8c0a-e5b7a6da875d",
+      "name": "borrar_spam",
+      "webhookId": "b67e0c18-ad9c-4691-8e63-a964b049d01c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7uI6dVH8YGByyuDX",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        240
+      ],
+      "id": "c6af58a0-5da4-4e63-a17b-6cd2e41cf107",
+      "name": "chatmodel_clasificador",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "A mejorar:\nManejo de errores:\n\nNo veo error handling si la API de OpenAI falla\nNo hay fallback si Supabase no responde\nSugerencia: Agregá un nodo \"Error Trigger\" que capture errores y te notifique\n\nOptimización de costos:\n\nEstás usando GPT-4o y GPT-4o-mini\nPara clasificación, GPT-4o-mini está perfecto\nPero para el mensaje de notificación, podrías usar GPT-3.5-turbo (más barato y rápido)\n\n\nSnippet vs Full Body:\n\nEstás usando {{ $json.snippet }} (solo preview del email)\nPara clasificación precisa, deberías obtener el body completo\nFix: Agregá un nodo \"Gmail: Get Message\" después del trigger\n\n\nFalta validación:\n\n¿Qué pasa si el Information Extractor no devuelve \"URGENTE\", \"NORMAL\" o \"SPAM\"?\nEl Switch fallaría silenciosamente\nSugerencia: Agregá un output \"Fallback\" en el Switch",
+        "height": 592,
+        "width": 1888
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        -624
+      ],
+      "id": "ff984e3d-61ee-41ea-b2b0-4e2e5b2607d2",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "marcar_no_leido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "crear_mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "marcar_leido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crear_mensaje": {
+      "main": [
+        [
+          {
+            "node": "notificar_telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "notificar_telegram": {
+      "main": [
+        [
+          {
+            "node": "cargar_datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar_no_leido": {
+      "main": [
+        [
+          {
+            "node": "cargar_datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar_leido": {
+      "main": [
+        [
+          {
+            "node": "borrar_spam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chatmodel_clasificador": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "314acf43-7a59-416c-b8f4-0d4166dde6ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "i9gwYSVxTL8ZmnKP",
+  "tags": []
+}

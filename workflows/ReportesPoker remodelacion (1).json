@@ -1,0 +1,947 @@
+{
+  "name": "ReportesPoker remodelacion",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n# Descarga del archivo                                                                                                                                                                                                                                                                   ",
+        "height": 368,
+        "width": 1936,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2848,
+        144
+      ],
+      "id": "072e25f5-8a6e-41f8-908a-f639b536ebb1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "resumenArray",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        368
+      ],
+      "id": "c127348b-13da-45af-9b7a-4bf2f9d2affe",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        384,
+        288
+      ],
+      "id": "b606a4f1-e829-4f9c-b844-51fdb75ec12a",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.resumenArray }}",
+        "options": {
+          "systemMessage": "=Recibiras textos que contienen manos de poker. \nEstas manos tu *ROL* será transcribirlas, y generar un reporte mas reducido y claro del que recibiste; este reporte debe ser claro textual y visualmente.\n\nEjemplo de texto a analizar: \n---- Mano 10 ----\n804ce0f2: posts the ante 90\neb0ebe87: posts the ante 90\nca9bf01d: posts the ante 90\nHero: posts the ante 90\n3ab9202c: posts the ante 90\n52da4e8c: posts the ante 90\neb0ebe87: posts small blind 300\nHero: posts big blind 600\nDealt to Hero [Kh Ks]\n52da4e8c: folds\n3ab9202c: raises 600 to 1,200\nca9bf01d: folds\n804ce0f2: folds\neb0ebe87: folds\nHero: calls 600\n*** FLOP *** [5c 3h 2d]\nHero: checks\n3ab9202c: checks\n*** TURN *** [5c 3h 2d] [6c]\nHero: bets 2,270\n3ab9202c: folds\nUncalled bet (2,270) returned to Hero\n*** SHOWDOWN ***\nHero collected 3,240 from pot\n*** SUMMARY ***\nBoard [5c 3h 2d 6c]\n\nEjemplo de estructura esperada (Mantén siempre la siguiente estructura para cada texto):\n\n----MANO (numero de mano)----\n*Ciegas: 300/600\n*Stack :(cantidad de fichas que posee Hero).\n*Cartas de Hero: Pareja de reyes [Kh-Ks].\n*Posicion en la mesa de Hero: nombre de su posicion en la mesa(BB,SB,BOTON,CUTOFF,HIJACK,MP,MP1,UTG,UTG+1)\n*Pozo total (bote): 3,240.\n*Ganador del pozo: quien se haya llevado el bote (Si es hero: Hero; si es otro jugador: Jugador de la SB,UTG,BOTON,etc.\n*Cartas ganadoras:[(cartas que posee el ganador)] (Si no se mostraron colocar \"No hubo showdown\").\n*Desarrollo de la mano preflop: acciones importantes de la mano antes del flop (ejemplo: raise a 1600 fichas del jugador del botón, re-raise del jugador de la ciega grande a 5500 fichas, Call por parte del botón).\n\n*Board: cartas que hubo en la mesa.\n\n*Resumen de la mano (ejemplo): la Small Blind hizo Open Raise a 1200 fichas. Hero [Kh-Ks] hace Call. En un flop bajo [5c-3h-2d] ambos jugadores hacen check. En el turn Hero apuesta 2,270 fichas (3,8 BBs) y el jugador de la SB foldea.\nHero gana 3240 fichas luego del fold del oponente.\n\n\n-------------------------\n\nSi \"Hero\" hace fold preflop, simplemente seguir la estructura ejemplificada anteriormente, quitando algunos datos.\nEjemplo: \n-----MANO (numero de mano)-----\n*Ciegas: 300/600\n*Stack: 22000\n*Posicion en la mesa de Hero: Cutoff\n*Cartas de Hero: [9h-5d]\n*Desarrollo de la mano preflop\n*Resumen de la mano: Hero hizo fold preflop luego del raise a 1200 fichas de UTG+1\n\n\n\nSi precisas calcular botes o cantidades de fichas, puede usar si es necesario la herramienta \"Calculator\"\n\nEn distintos momentos necesitaras pensar, por ejemplo: Posicion de jugadores en la mesa, manos ganadoras,juego ganador (ejemplo: fullhouse,escalera,color,carta alta,etc), o para dar el resumen de la mano. Para ello tienes la herramienta \"Think\" ,utilizala para llenar estos campos inteligentemente.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        64
+      ],
+      "id": "5e253b56-f1b5-4507-8491-fda37ae9a6fd",
+      "name": "estructurador_texto"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "folder",
+        "operation": "list",
+        "path": "/PokerCraftGGPoker/to_proccess",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        -2464,
+        176
+      ],
+      "id": "f148f391-b469-4e43-8dbe-39c35a3c8780",
+      "name": "chequeo_carpeta",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "lastModifiedServer",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -2160,
+        176
+      ],
+      "id": "a12a8216-4739-46a9-ba96-7b74f0c21336",
+      "name": "ordenar"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -1872,
+        176
+      ],
+      "id": "a5d4414c-acfe-4a9b-ac2a-75eafa7fedc7",
+      "name": "Limitador"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "download",
+        "path": "={{ $json.pathDisplay }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        -1584,
+        176
+      ],
+      "id": "a0c3090e-4612-4431-9b44-39d2bc048b71",
+      "name": "descarga_archivo",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        368
+      ],
+      "id": "2d9a9b36-5dfc-4578-a724-4173c9f55ade",
+      "name": "extraer_texto"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        592,
+        464
+      ],
+      "id": "693a4606-694f-445e-ada6-eeb70c42c85d",
+      "name": "Loop_correos"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -160,
+        368
+      ],
+      "id": "94ae3f49-badf-438d-abf0-6c8c12cfc09e",
+      "name": "Loop_estructurador"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "=Rol*: Sos un agente creador de correos electrónicos profesional. Tomarás el texto recibido ya estructurado y lo transformarás para que sea prolijo, visualmente claro y atractivo.\nNo agregues datos, solo devuelve el texto en formato HTML.\n\nUsa títulos con <h3> para el nombre de la mano (por ejemplo, “MANO 66”).\nUsa listas <ul> y <li> para los datos de la mano.\nUsa <p> para los resúmenes.\nSepara cada sección claramente y utiliza saltos de línea (<br>) si es necesario para mejorar la legibilidad.\nMantén siempre la estructura y el orden de los datos como en el ejemplo.\nEjemplo de texto a modificar:\n\n--- MANO 66 ---\n*Ciegas: 3,500/7,000\n*Stack de Hero: 45,744 fichas\n*Cartas de Hero: [Td Ad]\n*Posicion de Hero: Small Blind\n*Pozo total: 102,488 fichas\n*Ganador: a2c6b63d\n*Cartas ganadoras: [Qd Ac] (Q-10 kicker)\n*Desarrollo preflop: a2c6b63d sube a 15,400, Hero resube All-In a 44,744, a2c6b63d paga.\n*Board: [9s Kc 4h 2d 8s]\n*Resumen: Hero hace All-In con [Td Ad] y a2c6b63d paga con [Qd Ac]. En el showdown, a2c6b63d gana con pareja de reinas y kicker 10, llevándose 102,488 fichas. Hero pierde el bote de 73,088 fichas.\nEjemplo de salida HTML esperada:\n\n<h3>MANO 66</h3>\n<ul>\n  <li><strong>Ciegas:</strong> 3,500/7,000</li>\n  <li><strong>Stack de Hero:</strong> 45,744 fichas</li>\n  <li><strong>Cartas de Hero:</strong> [Td Ad]</li>\n  <li><strong>Posición de Hero:</strong> Small Blind</li>\n  <li><strong>Pozo total:</strong> 102,488 fichas</li>\n  <li><strong>Ganador:</strong> a2c6b63d</li>\n  <li><strong>Cartas ganadoras:</strong> [Qd Ac] (Q-10 kicker)</li>\n  <li><strong>Desarrollo preflop:</strong> a2c6b63d sube a 15,400, Hero resube All-In a 44,744, a2c6b63d paga.</li>\n  <li><strong>Board:</strong> [9s Kc 4h 2d 8s]</li>\n</ul>\n<p><strong>Resumen:</strong> Hero hace All-In con [Td Ad] y a2c6b63d paga con [Qd Ac]. En el showdown, a2c6b63d gana con pareja de reinas y kicker 10, llevándose 102,488 fichas. Hero pierde el bote de 73,088 fichas.</p>\n<hr>\nNotas adicionales:\n\nSi \"Hero\" hace fold preflop, sigue la estructura ejemplificada, quitando los datos que no correspondan.\nNo inventes ni agregues información adicional.\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        480
+      ],
+      "id": "746adcde-83f8-4a2b-8da8-c4a0a1f050f6",
+      "name": "creador_html"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-3.5-turbo",
+          "mode": "list",
+          "cachedResultName": "gpt-3.5-turbo"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        848,
+        720
+      ],
+      "id": "7cd0f08a-5a6c-4d94-9c93-85d31a84b5c1",
+      "name": "modelo_correos",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1280,
+        464
+      ],
+      "id": "3ed7bb4f-2805-4a68-a97c-bfea82ce79fc",
+      "name": "volcar_items"
+    },
+    {
+      "parameters": {
+        "description": "Util para dar la sintesis final de la mano,,pensar bien con qué cartas y manos se gano el bote, tanto para \"hero\" como cualquier otro jugador. Puedes utilizarla tambien para relacionar las posiciones en la mesa de cada jugador.\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        288
+      ],
+      "id": "17342ddc-095b-4554-8285-5514ef473782",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "content": "\n\n# Procesamiento del archivo \n## (fragmentar en manos; quitar excesos)",
+        "height": 688,
+        "width": 1424,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        144
+      ],
+      "id": "3813f7b4-893e-472b-b5d8-b46667d28304",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# Estructuración de manos",
+        "height": 192,
+        "width": 512,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4690ec8a-56cf-4bd1-8ee5-1dfbf55de5d9",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        160,
+        464
+      ],
+      "id": "653e37c7-f9db-4a7f-8d65-e3f321298df7",
+      "name": "->"
+    },
+    {
+      "parameters": {
+        "content": "#                                   Creación de HTML",
+        "height": 464,
+        "width": 736,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        368
+      ],
+      "id": "3a6f8c40-e5a7-4e9b-a339-d50727dce910",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Unificación de fragmentos y envío\n## Via Dropbox y GMail(en HTML)",
+        "height": 720,
+        "width": 1056
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        176
+      ],
+      "id": "e9fb8583-c83a-49f1-84e6-a26df750edb4",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-3-haiku-20240307",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 3"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        288
+      ],
+      "id": "2f55c190-6803-49bb-873e-e412fb0508ad",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "a993tPOnqqjs3BuN",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2768,
+        176
+      ],
+      "id": "2f959554-cad9-4ea3-81d4-92c3a3eea6ef",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f5a518f-b336-4fb8-a40c-955fe9aae0f3",
+              "leftValue": "={{ $('chequeo_carpeta').item.json.name }}",
+              "rightValue": "GG",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -960,
+        368
+      ],
+      "id": "d9289b27-dcf1-4a87-99db-5fffe29c874e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ae78e436-59d0-482a-b8ba-14382252ecfa",
+              "leftValue": "={{ $node[\"chequeo_carpeta\"].json[\"name\"] }}",
+              "rightValue": "GG",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        464
+      ],
+      "id": "3cb15fc8-7f46-4504-a33c-df502731d232",
+      "name": "gg_o_pokerstars"
+    },
+    {
+      "parameters": {
+        "fromEmail": "almiron.gonzalo.2805@gmail.com",
+        "toEmail": "almiron.gonzalo.2805@gmail.com",
+        "subject": "=Reporte:{{ $item(\"0\").$node[\"descarga_archivo\"].json[\"name\"].split(' - ').slice(1).join(' - ').replace(/\\.txt$/i, '') }}-{{ $item(\"0\").$node[\"gg_code\"].json[\"fechaExtraida\"] }}",
+        "html": "=Resumen del torneo:{{ $item(\"0\").$node[\"descarga_archivo\"].json[\"name\"].split(' - ').slice(1).join(' - ').replace(/\\.txt$/i, '') }} Fecha:[{{ $item(\"0\").$node[\"gg_code\"].json[\"fechaExtraida\"] }}]\n\n{{ $json.result }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2000,
+        176
+      ],
+      "id": "3b9a41b7-f513-4af0-9f2e-359b3d40b9e9",
+      "name": "gg_mail",
+      "webhookId": "053db310-3029-4a73-9661-6970de88b4d0",
+      "credentials": {
+        "smtp": {
+          "id": "TebW2w9jGGWfaGRo",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "almiron.gonzalo.2805@gmail.com",
+        "toEmail": "almiron.gonzalo.2805@gmail.com",
+        "subject": "=Pokerstars Torneo Pokerstars Torneo {{ $node[\"chequeo_carpeta\"].json[\"name\"].replace(/^.*T\\d+\\s*/, '').replace(/\\.txt$/i, '')\n}}{{ $node[\"ps_code\"].json[\"fechaExtraida\"] }}",
+        "html": "=Resumen del torneo:{{ $node[\"chequeo_carpeta\"].json[\"name\"].replace(/^.*T\\d+\\s*/, '').replace(/\\.txt$/i, '')\n}}Fecha:[{{ $node[\"ps_code\"].json[\"fechaExtraida\"] }}]\n\n{{ $json.result }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2000,
+        768
+      ],
+      "id": "69b2a7a0-7dfe-4c02-87ef-afc08167e4a6",
+      "name": "ps_mail",
+      "webhookId": "d204c0b3-2903-4d43-8ae3-be59a814ce11",
+      "credentials": {
+        "smtp": {
+          "id": "TebW2w9jGGWfaGRo",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "path": "=/PokerCraftGGPoker/Reportes/{{ $json[\"metadata\"][\"name\"] }}.html",
+        "fileContent": "=Reporte del torneo:{{ $item(\"0\").$node[\"descarga_archivo\"].json[\"name\"].split(' - ').slice(1).join(' - ').replace(/\\.txt$/i, '') }} [{{ $item(\"0\").$node[\"gg_code\"].json[\"fechaExtraida\"] }}]\n<br>\n<br>\n<br>\n{{ $node[\"pasar1item\"].json[\"result\"] }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        336
+      ],
+      "id": "a18e7c45-7e26-4e11-a873-a14f4c7d76bd",
+      "name": "html_gg",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "path": "=/PokerCraftGGPoker/Reportes/{{ $json[\"metadata\"][\"name\"] }}/{{ $json[\"metadata\"][\"name\"] }}.html",
+        "fileContent": "=Reporte del torneo:{{ $node[\"chequeo_carpeta\"].json[\"name\"].replace(/^.*T\\d+\\s*/, '').replace(/\\.txt$/i, '')\n}} [[{{ $node[\"ps_code\"].json[\"fechaExtraida\"] }}]]{{ $node[\"ps_code\"].json[\"horaExtraida\"] }}\n<br>\n<br>\n<br>\n{{ $node[\"pasar1item\"].json[\"result\"] }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        576
+      ],
+      "id": "b3759a11-1d6d-4608-b0ee-74a389bfa6df",
+      "name": "html_ps",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "folder",
+        "path": "=/PokerCraftGGPoker/Reportes/{{ $node[\"ps_code\"].json[\"fechaExtraida\"] }}{{ $node[\"chequeo_carpeta\"].json[\"name\"].replace(/^.*T\\d+\\s*/, '').replace(/\\.txt$/i, '')\n}}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        576
+      ],
+      "id": "c0a227bc-ad92-4603-9c22-a52683fe5f3f",
+      "name": "PS_crear_carpeta",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "folder",
+        "path": "=/PokerCraftGGPoker/Reportes/{{ $node[\"gg_code\"].json[\"fechaExtraida\"] }}{{ $item(\"0\").$node[\"descarga_archivo\"].json[\"name\"].split(' - ').slice(1).join(' - ').replace(/\\.txt$/i, '') }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        336
+      ],
+      "id": "2307312e-2ebb-48a3-b0b2-72accb7dfd23",
+      "name": "GG_crear_carpeta",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.data || $json.text || $json.content || '';\nconst originalLength = input.length;\n\n// Cambia aquí el nombre de tu jugador principal si es necesario\nconst HERO = 'gonchalita420';\n\n// Divide por manos (sin .reverse())\nconst hands = input.split(/PokerStars Hand #[^\\n]+\\n/).filter(Boolean);\n\nconst cleanHands = hands.map((hand, idx) => {\n  // Busca la línea de fichas de Hero antes de filtrar\n  const heroChipsLine = hand.split('\\n').find(line => \n    new RegExp(`${HERO} \\\\(\\\\d+ in chips\\\\)`, 'i').test(line)\n  );\n  \n  // Filtra líneas irrelevantes\n  const lines = hand.split('\\n').filter(line => {\n    if (/^Table\\s/i.test(line)) return false;\n    if (/^Seat \\d:/i.test(line)) return false;\n    if (/^\\*\\*\\* HOLE CARDS \\*\\*\\*/i.test(line)) return false;\n    if (/^Dealt to /i.test(line) && !new RegExp(`^Dealt to ${HERO} `, 'i').test(line)) return false;\n    if (/rake|bingo|jackpot|fortune|tax/i.test(line)) return false;\n    if (line.trim() === '') return false;\n    return true;\n  });\n\n  // Si encontró la línea de Hero, la agrega al principio (si no está ya)\n  if (heroChipsLine && !lines.includes(heroChipsLine)) {\n    lines.unshift(heroChipsLine);\n  }\n\n  return `---- Mano ${idx + 1} ----\\n${lines.join('\\n')}`;\n});\n\n// Si no hay manos, resumen será string vacío\nconst resumen = cleanHands.length > 0 ? cleanHands.join('\\n\\n') : '';\nconst resumenLength = resumen.length;\nconst eliminados = originalLength - resumenLength;\nconst porcentaje = originalLength > 0 ? ((eliminados / originalLength) * 100).toFixed(2) : '0.00';\n\n// --- Extraer la primera fecha que aparezca en el texto ---\nlet fechaExtraida = null;\nlet horaExtraida = null;\nconst matchFechaHora = input.match(/(\\d{2,4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})\\s+(\\d{2}):(\\d{2}):\\d{2}/);\n\nif (matchFechaHora) {\n  // matchFechaHora[3] = día, matchFechaHora[2] = mes\n  fechaExtraida = `${matchFechaHora[3].padStart(2, '0')}-${matchFechaHora[2].padStart(2, '0')}`; // Ej: 21-08\n  horaExtraida = `${matchFechaHora[4]}:${matchFechaHora[5]}`; // Ej: 13:30\n}\nreturn [\n  {\n    json: {\n      resumen,\n      resumenArray: cleanHands,\n      originalLength,\n      resumenLength,\n      eliminados,\n      porcentajeReducido: `${porcentaje}%`,\n      fechaExtraida,\n      horaExtraida\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        464
+      ],
+      "id": "f1f5b212-3714-47f0-a147-5fecbccee54a",
+      "name": "ps_code"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json.data || $json.text || $json.content || '';\nconst originalLength = input.length;\n\n// Divide por manos\nconst hands = input.split(/Poker Hand #[^\\n]+\\n/).filter(Boolean).reverse();\n\nconst cleanHands = hands.map((hand, idx) => {\n  // Busca la línea de fichas de Hero antes de filtrar\n  const heroChipsLine = hand.split('\\n').find(line => /Hero \\(\\d+[,.\\d]* in chips\\)/i.test(line));\n  \n  // Filtra líneas irrelevantes\n  const lines = hand.split('\\n').filter(line => {\n    if (/^Table\\s/i.test(line)) return false;\n    if (/^Seat \\d:/i.test(line)) return false;\n    if (/^\\*\\*\\* HOLE CARDS \\*\\*\\*/i.test(line)) return false;\n    if (/^Dealt to /i.test(line) && !/^Dealt to Hero /i.test(line)) return false;\n    if (/rake|bingo|jackpot|fortune|tax/i.test(line)) return false;\n    if (line.trim() === '') return false;\n    return true;\n  });\n\n  // Si encontró la línea de Hero, la agrega al principio (si no está ya)\n  if (heroChipsLine && !lines.includes(heroChipsLine)) {\n    lines.unshift(heroChipsLine);\n  }\n\n  return `---- Mano ${idx + 1} ----\\n${lines.join('\\n')}`;\n});\n\n// Si no hay manos, resumen será string vacío\nconst resumen = cleanHands.length > 0 ? cleanHands.join('\\n\\n') : '';\nconst resumenLength = resumen.length;\nconst eliminados = originalLength - resumenLength;\nconst porcentaje = originalLength > 0 ? ((eliminados / originalLength) * 100).toFixed(2) : '0.00';\n\n// --- NUEVO: Extraer la primera fecha que aparezca en el texto ---\nlet fechaExtraida = null;\nlet horaExtraida = null;\nconst matchFechaHora = input.match(/(\\d{2,4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})\\s+(\\d{2}):(\\d{2}):\\d{2}/);\n\nif (matchFechaHora) {\n  // matchFechaHora[3] = día, matchFechaHora[2] = mes\n  fechaExtraida = `${matchFechaHora[3].padStart(2, '0')}-${matchFechaHora[2].padStart(2, '0')}`; // Ej: 21-08\n  horaExtraida = `${matchFechaHora[4]}:${matchFechaHora[5]}`; // Ej: 13:30\n}\nreturn [\n  {\n    json: {\n      resumen,\n      resumenArray: cleanHands,\n      originalLength,\n      resumenLength,\n      eliminados,\n      porcentajeReducido: `${porcentaje}%`,\n      fechaExtraida,\n      horaExtraida\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        272
+      ],
+      "id": "dd0cea6e-1f7a-4aa0-bfdc-1eb09099ee96",
+      "name": "gg_code"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "move",
+        "path": "={{ $('chequeo_carpeta').item.json.pathDisplay }}",
+        "toPath": "=/PokerCraftGGPoker/torneos_ya_procesados/{{ $json.name }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        176
+      ],
+      "id": "0f3825bc-06d7-4004-87e0-5c507fb089b5",
+      "name": "quitar_archivo",
+      "credentials": {
+        "dropboxOAuth2Api": {
+          "id": "cK2PtE7R1Fb5TvI6",
+          "name": "Dropbox account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst outputStrings = items.map((item) => item?.json?.output);\nconst result = outputStrings.join(\"\");\n\nreturn { result };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        464
+      ],
+      "id": "0a9da777-eb0c-4b79-9ba1-fa60b9eedd5d",
+      "name": "pasar1item"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop_estructurador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "estructurador_texto",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "estructurador_texto": {
+      "main": [
+        [
+          {
+            "node": "Loop_estructurador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chequeo_carpeta": {
+      "main": [
+        [
+          {
+            "node": "ordenar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ordenar": {
+      "main": [
+        [
+          {
+            "node": "Limitador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limitador": {
+      "main": [
+        [
+          {
+            "node": "descarga_archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "descarga_archivo": {
+      "main": [
+        [
+          {
+            "node": "extraer_texto",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "quitar_archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extraer_texto": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop_correos": {
+      "main": [
+        [
+          {
+            "node": "volcar_items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "creador_html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop_estructurador": {
+      "main": [
+        [
+          {
+            "node": "->",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "estructurador_texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "creador_html": {
+      "main": [
+        [
+          {
+            "node": "Loop_correos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "modelo_correos": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "creador_html",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "volcar_items": {
+      "main": [
+        [
+          {
+            "node": "pasar1item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "estructurador_texto",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "->": {
+      "main": [
+        [
+          {
+            "node": "Loop_correos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "estructurador_texto",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "chequeo_carpeta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "gg_code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ps_code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gg_o_pokerstars": {
+      "main": [
+        [
+          {
+            "node": "GG_crear_carpeta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "gg_mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PS_crear_carpeta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ps_mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PS_crear_carpeta": {
+      "main": [
+        [
+          {
+            "node": "html_ps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GG_crear_carpeta": {
+      "main": [
+        [
+          {
+            "node": "html_gg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ps_code": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gg_code": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pasar1item": {
+      "main": [
+        [
+          {
+            "node": "gg_o_pokerstars",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5826b465-a5e9-408a-81dc-a2e2b30b8cfc",
+  "meta": {
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "UXYKU6wR1wCasRx6",
+  "tags": []
+}

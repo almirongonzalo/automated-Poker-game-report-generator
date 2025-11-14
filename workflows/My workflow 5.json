@@ -1,0 +1,528 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nuevo-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -1456,
+        128
+      ],
+      "name": "Webhook_Formulario",
+      "id": "72cf94e2-b9dd-4570-bb7f-fa71a4295317",
+      "typeVersion": 2.1,
+      "webhookId": "51c39013-9708-4713-8cc5-a035a6b54e9a"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "position": [
+        -1456,
+        320
+      ],
+      "name": "Gmail_Consultas",
+      "id": "a76e75bc-68f8-46ce-b5d3-c56d8823c2cc",
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -1152,
+        224
+      ],
+      "name": "Unificar_Fuentes",
+      "id": "bf42ab45-93e7-49ae-9bb5-35bbd7db1eed",
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -960,
+        224
+      ],
+      "name": "Normalizar_Datos",
+      "id": "6d89e0e7-3847-4987-8f51-75d1f1a2e9e3",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensaje }}",
+        "options": {
+          "systemMessage": "Sos un analista de ventas experto. Analizá esta consulta y clasificá el lead.\n\nDevolvé JSON con:\n{\n  \"temperatura\": \"HOT\" | \"WARM\" | \"COLD\",\n  \"servicio_interes\": string,\n  \"presupuesto_estimado\": number,\n  \"urgencia\": 1-10,\n  \"probabilidad_cierre\": 1-100,\n  \"notas_clave\": string,\n  \"industria\": string\n}\n\nCriterios:\n- HOT: Menciona presupuesto, timeline específico, urgente\n- WARM: Interés genuino pero sin urgencia\n- COLD: Consulta genérica o poco específica"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        -752,
+        224
+      ],
+      "name": "AI_Clasificador",
+      "id": "0fe87e12-829d-45a0-936a-a72c841fb124",
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        -752,
+        416
+      ],
+      "name": "OpenAI_Model",
+      "id": "c25ee139-9aa4-4621-a2a6-a7a9bb6bc730",
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.nombre }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.email }}"
+            },
+            {
+              "fieldId": "telefono",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.telefono }}"
+            },
+            {
+              "fieldId": "empresa",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.empresa }}"
+            },
+            {
+              "fieldId": "fuente",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.fuente }}"
+            },
+            {
+              "fieldId": "etapa",
+              "fieldValue": "Lead"
+            },
+            {
+              "fieldId": "temperatura",
+              "fieldValue": "={{ $json.output.temperatura }}"
+            },
+            {
+              "fieldId": "servicio_interes",
+              "fieldValue": "={{ $json.output.servicio_interes }}"
+            },
+            {
+              "fieldId": "presupuesto",
+              "fieldValue": "={{ $json.output.presupuesto_estimado }}"
+            },
+            {
+              "fieldId": "probabilidad",
+              "fieldValue": "={{ $json.output.probabilidad_cierre }}"
+            },
+            {
+              "fieldId": "notas",
+              "fieldValue": "={{ $json.output.notas_clave }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -464,
+        224
+      ],
+      "name": "Guardar_Lead",
+      "id": "56772043-3878-45df-8b96-8187bda355af",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "tableId": "interacciones",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $('Guardar_Lead').item.json.id }}"
+            },
+            {
+              "fieldId": "tipo",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.fuente }}"
+            },
+            {
+              "fieldId": "direccion",
+              "fieldValue": "entrante"
+            },
+            {
+              "fieldId": "asunto",
+              "fieldValue": "Primer contacto"
+            },
+            {
+              "fieldId": "resumen",
+              "fieldValue": "={{ $('Normalizar_Datos').item.json.mensaje }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        -288,
+        224
+      ],
+      "name": "Registrar_Interaccion",
+      "id": "91073664-2c64-4993-8fac-5f8157fc3b97",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.temperatura }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "HOT"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.temperatura }}",
+                    "rightValue": "WARM",
+                    "operator": {
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "WARM"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.temperatura }}",
+                    "rightValue": "COLD",
+                    "operator": {
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "COLD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -160,
+        224
+      ],
+      "name": "Clasificar_Accion",
+      "id": "a1759703-e1d0-481a-a060-4f8123315c5b",
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "operation": "send"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        48,
+        16
+      ],
+      "name": "Notificar_HOT",
+      "id": "665c249d-e9ba-4ccd-b856-d20b65f4ad48",
+      "typeVersion": 1.2,
+      "webhookId": "6125276b-cdc6-4c67-a6a7-825e825145d2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Guardar_Lead').item.json.nombre }}",
+        "options": {
+          "systemMessage": "Sos un copywriter experto en ventas B2B. Escribí un email de respuesta profesional.\n\nDatos del lead:\n- Nombre: {{ $('Guardar_Lead').item.json.nombre }}\n- Servicio: {{ $('Guardar_Lead').item.json.servicio_interes }}\n- Industria: {{ $('AI_Clasificador').item.json.output.industria }}\n- Mensaje: {{ $('Normalizar_Datos').item.json.mensaje }}\n\nEscribí un email que:\n1. Agradezca el contacto\n2. Muestre experiencia relevante\n3. Proponga una reunión de 20 min\n4. Máximo 120 palabras\n5. Tono cálido pero profesional\n\nDevolvé SOLO el cuerpo del email en texto plano."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        48,
+        224
+      ],
+      "name": "Generar_Email_HOT",
+      "id": "b6634c32-9d70-4c03-a61f-bd1f0db30dc9",
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Guardar_Lead').item.json.email }}",
+        "subject": "Re: Tu consulta sobre {{ $('Guardar_Lead').item.json.servicio_interes }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        256,
+        224
+      ],
+      "name": "Enviar_Email_HOT",
+      "id": "65aec961-7f9c-4bde-b143-90ea7b0dfc48",
+      "typeVersion": 2.1,
+      "webhookId": "c5ca6ffa-d68e-4a41-9b23-455245646e91"
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        48,
+        416
+      ],
+      "name": "Esperar_2dias",
+      "id": "bbc5f1ff-c174-4e4d-add7-c7e752783325",
+      "typeVersion": 1.1,
+      "webhookId": "12090572-3d22-4eef-b30c-ab68895bd7bc"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Guardar_Lead').item.json.email }}",
+        "subject": "Recursos gratuitos sobre {{ $('Guardar_Lead').item.json.servicio_interes }}",
+        "message": "Hola {{ $('Guardar_Lead').item.json.nombre }},\n\nTe comparto algunos recursos que pueden ayudarte...\n\n[Contenido educativo]",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        256,
+        416
+      ],
+      "name": "Email_Educativo_WARM",
+      "id": "169515f4-0d21-476c-b79b-10c1a933a7f6",
+      "typeVersion": 2.1,
+      "webhookId": "452ff12a-a3bf-447f-ad0c-106edb6fd377",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wV3iewnTNq0yHmJS",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "etapa",
+              "fieldValue": "Contactado"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "position": [
+        448,
+        224
+      ],
+      "name": "Actualizar_Etapa",
+      "id": "5d885b9a-6946-4e61-9093-fa93c5b5c167",
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook_Formulario": {
+      "main": [
+        [
+          {
+            "node": "Unificar_Fuentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail_Consultas": {
+      "main": [
+        [
+          {
+            "node": "Unificar_Fuentes",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Unificar_Fuentes": {
+      "main": [
+        [
+          {
+            "node": "Normalizar_Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar_Datos": {
+      "main": [
+        [
+          {
+            "node": "AI_Clasificador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI_Clasificador": {
+      "main": [
+        [
+          {
+            "node": "Guardar_Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar_Lead": {
+      "main": [
+        [
+          {
+            "node": "Registrar_Interaccion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar_Interaccion": {
+      "main": [
+        [
+          {
+            "node": "Clasificar_Accion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar_Accion": {
+      "main": [
+        [
+          {
+            "node": "Notificar_HOT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generar_Email_HOT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar_2dias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar_Email_HOT": {
+      "main": [
+        [
+          {
+            "node": "Enviar_Email_HOT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar_Email_HOT": {
+      "main": [
+        [
+          {
+            "node": "Actualizar_Etapa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar_2dias": {
+      "main": [
+        [
+          {
+            "node": "Email_Educativo_WARM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email_Educativo_WARM": {
+      "main": [
+        [
+          {
+            "node": "Actualizar_Etapa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5c152de1-3845-4c95-86cf-3572cbf1decd",
+  "meta": {
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "VML3fAB32RH7XmeN",
+  "tags": []
+}

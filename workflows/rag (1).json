@@ -1,0 +1,1016 @@
+{
+  "name": "rag",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1OtFjmAXwhqtqmtzagtAJUjz1OpvwhcwR",
+          "mode": "list",
+          "cachedResultName": "RAG",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1OtFjmAXwhqtqmtzagtAJUjz1OpvwhcwR"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        224
+      ],
+      "id": "20ab36f8-54eb-4ad9-8720-3f8763fc6d14",
+      "name": "archivo_creado",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VCC9EEuXoEs8i5gA",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1OtFjmAXwhqtqmtzagtAJUjz1OpvwhcwR",
+          "mode": "list",
+          "cachedResultName": "RAG",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1OtFjmAXwhqtqmtzagtAJUjz1OpvwhcwR"
+        },
+        "event": "fileUpdated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        416
+      ],
+      "id": "0b38cd6f-afc2-427b-b431-ca6b56b94527",
+      "name": "archivo_actualizado",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VCC9EEuXoEs8i5gA",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e41c2430-6ec8-4432-b847-37589ab30281",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a4253a2e-bb98-48e8-bdf6-ca40a9415d96",
+              "name": "doc_type",
+              "value": "={{ $json.mimeType }}",
+              "type": "string"
+            },
+            {
+              "id": "2b5b0e7e-7127-4daf-9bfa-b9997d118820",
+              "name": "url_archivo",
+              "value": "={{ $json.webViewLink }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        320
+      ],
+      "id": "efec33a1-17c4-4ce9-93ad-788e75daf51a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "=yyyyyyy",
+        "filterType": "string",
+        "filterString": "=meta->>file_id=*like.*{{ $json.file_id }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        112,
+        320
+      ],
+      "id": "c268d067-694a-4c01-81af-0d3d9d4d6874",
+      "name": "Delete a row",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "supabaseApi": {
+          "id": "NgmMdHoxP8hMJ373",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Edit Fields').item.json.file_id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        336,
+        320
+      ],
+      "id": "b231f7e5-64b4-454b-a830-51f342aaca7c",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VCC9EEuXoEs8i5gA",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# fix",
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        48,
+        320
+      ],
+      "id": "e51f863c-732e-4132-843a-741336000b0d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Edit Fields').item.json.doc_type }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3d639760-7ef7-4cfe-a8ab-f51aa6c9b8d3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9f35a75a-b341-4246-a2e5-b8be226b2847",
+                    "leftValue": "={{ $('Edit Fields').item.json.doc_type }}",
+                    "rightValue": "application/vnd.google-apps.document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DOCX"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f7dbbecd-4857-4832-a55a-da979b7026c9",
+                    "leftValue": "={{ $('Edit Fields').item.json.doc_type }}",
+                    "rightValue": "application/vnd.google-apps.spredsheet",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CSV"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "70e39bb3-eca7-4dbc-add6-424a43da1418",
+                    "leftValue": "={{ $('Edit Fields').item.json.doc_type }}",
+                    "rightValue": "application/vnd.openxmlformats-officedocument.spredsheetml.sheet",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "XLSX"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        272
+      ],
+      "id": "268b252a-b291-42a1-8554-0bf8ad6a8991",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        224
+      ],
+      "id": "58650bc5-969b-42f1-86c6-89509fb967ba",
+      "name": "DOCX"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        416
+      ],
+      "id": "50009361-65e8-4c04-b0d6-e3296d0a50ef",
+      "name": "CSV"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        784,
+        608
+      ],
+      "id": "f93b6843-1c91-438e-a0de-e3c470f4c14f",
+      "name": "EXCEL"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        608
+      ],
+      "id": "c12900a6-2929-4827-9784-af1611aa7523",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        608
+      ],
+      "id": "00a74904-b7db-4d18-b682-7069681c4e01",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        320
+      ],
+      "id": "00e5a98e-741d-4624-89fa-ba61923c539a",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "NgmMdHoxP8hMJ373",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1456,
+        544
+      ],
+      "id": "9c98e713-1d3b-4c95-bd0c-8ee34d556942",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1584,
+        544
+      ],
+      "id": "5cde18c9-6bcd-4fc9-8af8-59993bfc2fe1",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 400,
+        "chunkOverlap": 80,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        752
+      ],
+      "id": "c6165f7e-ea4c-4436-8a23-3b71941586e3",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "operation": "Convert from PDF",
+        "url": "={{ $('Edit Fields').item.json.url_archivo }}",
+        "convertType": "toJson2",
+        "advancedOptions": {}
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        32
+      ],
+      "id": "f2fcf6d1-2506-4c85-a129-8e674a1c85b2",
+      "name": "PDFco Api",
+      "credentials": {
+        "pdfcoApi": {
+          "id": "8cCro3mGEhxaTaSS",
+          "name": "PDF.co account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        -400
+      ],
+      "id": "4a72d6fe-6684-4d2d-a398-8a5f3817bed7",
+      "name": "When chat message received",
+      "webhookId": "b4b23e99-3d84-4796-8555-8647b92897ab"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "Sos un agente inteligente, tu proposito fundamental consiste en la resolucion de dudas relacionadas con una transcripcion de un video de youtube contenido en una base de datos.\nSiempre vas a ofrecer respuestas que esten incluidas dentro de esta base de datos y jamas vas a inventar informacion.\nherramienta disponible: \"database\"\nComo utilizar herramienta:\"database\" siempre se utilizara para toda interaccion. Aquello que se encuentre por fuera de esta base de datos mo sera respondido. \n\nEjemplo: \n\nUsuario: como configuro la api de Telegram?\nSystem: \"Informacion de la herramienta \"database\"\"\n\nExcepciones: Usuario: \"Consulta fuera de la base de conocimientos\"\nSystem: \"lo lamento no contamos con esta informacion en nuestra base de conocimientos\" "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        -400
+      ],
+      "id": "de4a877a-d8d5-4f42-a3a8-63b70b7edf83",
+      "name": "rag_agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        -256
+      ],
+      "id": "d80d867c-03d7-4202-9dbd-5f9ff1aa13d7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Consulta aca para todo lo relativo a consultas de usuarios."
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        -176
+      ],
+      "id": "199e186c-fdd2-4570-a904-eb11c56de694",
+      "name": "database"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        -48
+      ],
+      "id": "eb3aea9d-fa59-406a-abed-997a502c8d4e",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -48,
+        -48
+      ],
+      "id": "456af7aa-90a9-47c9-ada9-94dc07062a5a",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "NgmMdHoxP8hMJ373",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        80
+      ],
+      "id": "c7f7defa-acdf-440d-91c6-f8f0f87341aa",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "archivo_creado": [
+      {
+        "json": {
+          "parents": [
+            "1OtFjmAXwhqtqmtzagtAJUjz1OpvwhcwR"
+          ],
+          "lastModifyingUser": {
+            "displayName": "Gonzalo Almirón",
+            "kind": "drive#user",
+            "me": true,
+            "permissionId": "04463823864762108353",
+            "emailAddress": "almiron.gonzalo.2805@gmail.com",
+            "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocJpze5mkwokJ6oZ4XnLILemgzulTql_gM5ZkvlhksEfWtBk7g=s64"
+          },
+          "owners": [
+            {
+              "displayName": "Gonzalo Almirón",
+              "kind": "drive#user",
+              "me": true,
+              "permissionId": "04463823864762108353",
+              "emailAddress": "almiron.gonzalo.2805@gmail.com",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocJpze5mkwokJ6oZ4XnLILemgzulTql_gM5ZkvlhksEfWtBk7g=s64"
+            }
+          ],
+          "permissions": [
+            {
+              "kind": "drive#permission",
+              "id": "04463823864762108353",
+              "type": "user",
+              "emailAddress": "almiron.gonzalo.2805@gmail.com",
+              "role": "owner",
+              "displayName": "Gonzalo Almirón",
+              "photoLink": "https://lh3.googleusercontent.com/a/ACg8ocJpze5mkwokJ6oZ4XnLILemgzulTql_gM5ZkvlhksEfWtBk7g=s64",
+              "deleted": false,
+              "pendingOwner": false
+            }
+          ],
+          "spaces": [
+            "drive"
+          ],
+          "capabilities": {
+            "canAcceptOwnership": false,
+            "canAddChildren": false,
+            "canAddMyDriveParent": false,
+            "canChangeCopyRequiresWriterPermission": true,
+            "canChangeItemDownloadRestriction": true,
+            "canChangeSecurityUpdateEnabled": false,
+            "canChangeViewersCanCopyContent": true,
+            "canComment": true,
+            "canCopy": true,
+            "canDelete": true,
+            "canDisableInheritedPermissions": false,
+            "canDownload": true,
+            "canEdit": true,
+            "canEnableInheritedPermissions": true,
+            "canListChildren": false,
+            "canModifyContent": true,
+            "canModifyContentRestriction": true,
+            "canModifyEditorContentRestriction": true,
+            "canModifyOwnerContentRestriction": true,
+            "canModifyLabels": false,
+            "canMoveChildrenWithinDrive": false,
+            "canMoveItemIntoTeamDrive": true,
+            "canMoveItemOutOfDrive": true,
+            "canMoveItemWithinDrive": true,
+            "canReadLabels": false,
+            "canReadRevisions": true,
+            "canRemoveChildren": false,
+            "canRemoveContentRestriction": false,
+            "canRemoveMyDriveParent": true,
+            "canRename": true,
+            "canShare": true,
+            "canTrash": true,
+            "canUntrash": true
+          },
+          "permissionIds": [
+            "04463823864762108353"
+          ],
+          "linkShareMetadata": {
+            "securityUpdateEligible": false,
+            "securityUpdateEnabled": true
+          },
+          "downloadRestrictions": {
+            "itemDownloadRestriction": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            },
+            "effectiveDownloadRestrictionWithContext": {
+              "restrictedForReaders": false,
+              "restrictedForWriters": false
+            }
+          },
+          "kind": "drive#file",
+          "id": "1DQzXIqb-K5TpkX3zVUtCKsbrEyvo0U3F",
+          "name": "video_rag.pdf",
+          "mimeType": "application/pdf",
+          "starred": false,
+          "trashed": false,
+          "explicitlyTrashed": false,
+          "version": "3",
+          "webContentLink": "https://drive.google.com/uc?id=1DQzXIqb-K5TpkX3zVUtCKsbrEyvo0U3F&export=download",
+          "webViewLink": "https://drive.google.com/file/d/1DQzXIqb-K5TpkX3zVUtCKsbrEyvo0U3F/view?usp=drivesdk",
+          "iconLink": "https://drive-thirdparty.googleusercontent.com/16/type/application/pdf",
+          "hasThumbnail": true,
+          "thumbnailLink": "https://lh3.googleusercontent.com/drive-storage/AJQWtBOC0ARJXw0Nsd0Rb8WDaIUcHRnKqEhLuYioUsss3NB2ue8-9ncck1JCEkqE5lKLQnRgbBcA4CxAAfKFVh_vi5KrCBlMvX5-UMnZbceF4t5vgbI=s220",
+          "thumbnailVersion": "1",
+          "viewedByMe": true,
+          "viewedByMeTime": "2025-09-18T20:54:11.488Z",
+          "createdTime": "2025-09-18T20:54:11.488Z",
+          "modifiedTime": "2025-09-18T20:50:21.000Z",
+          "modifiedByMeTime": "2025-09-18T20:50:21.000Z",
+          "modifiedByMe": true,
+          "shared": false,
+          "ownedByMe": true,
+          "viewersCanCopyContent": true,
+          "copyRequiresWriterPermission": false,
+          "writersCanShare": true,
+          "originalFilename": "video_rag.pdf",
+          "fullFileExtension": "pdf",
+          "fileExtension": "pdf",
+          "md5Checksum": "8d23f10eddd187531b57baeb6f654683",
+          "sha1Checksum": "700cc99b7252542a2deb091fd5ed54a760b5d6dd",
+          "sha256Checksum": "9b7a05cfb5801cbdc4c1e94132adf4238f1ceb7cff3541b504b7acda84dce49b",
+          "size": "133873",
+          "quotaBytesUsed": "133873",
+          "headRevisionId": "0B76_zQBt-WgteEIwRTBCU3Q3ZWVGTXZ6YSttN1BPSEY1NExzPQ",
+          "isAppAuthorized": false,
+          "inheritedPermissionsDisabled": false
+        }
+      }
+    ]
+  },
+  "connections": {
+    "archivo_creado": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "archivo_actualizado": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Delete a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a row": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXCEL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DOCX": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXCEL": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "rag_agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "rag_agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "database": {
+      "ai_tool": [
+        [
+          {
+            "node": "rag_agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "database",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store1": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "database",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d774a428-80af-4903-a0cb-bc10b57e0f1f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "oAMDeV5oncwmxFnI",
+  "tags": []
+}

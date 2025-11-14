@@ -1,0 +1,663 @@
+{
+  "name": "clasificacdor_trabajo",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1rey3akCI-JQ3QDVXtSXdLLWEdQcUcwC-xe6w75X-gps",
+          "mode": "list",
+          "cachedResultName": "Solicitud de trabajo (Respuestas)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rey3akCI-JQ3QDVXtSXdLLWEdQcUcwC-xe6w75X-gps/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 327930858,
+          "mode": "list",
+          "cachedResultName": "Respuestas de formulario 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rey3akCI-JQ3QDVXtSXdLLWEdQcUcwC-xe6w75X-gps/edit#gid=327930858"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        -112
+      ],
+      "id": "509d440d-dd17-4c86-80ac-6b26380de32d",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "25JrL5PPTlF0vHa9",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analizá la siguiente solicitud de trabajo y clasificá el lead en una de tres categorías:\n\nHOT: candidato con alta probabilidad de contratación (buena experiencia, respuestas completas y coherentes, perfil alineado al puesto).\n\nWARM: candidato con potencial, pero faltan detalles o experiencia limitada.\n\nCOLD: candidato poco relevante o con respuestas vacías/incoherentes.\n\nLuego devolveme un JSON con el siguiente formato:\nCómo debe ser un formulario bien respondido:\n\nUn formulario de solicitud de trabajo bien respondido debe mostrar:\n\nClaridad y coherencia en los datos personales (nombre, contacto, ubicación).\n\nExperiencia o currículum relevante (links válidos, descripciones completas, ejemplos de trabajo).\n\nMotivación y autopercepción realista (“¿Cuán capaz te crees de hacer el trabajo?” → puntuaciones altas con sustento).\n\nProfesionalismo (sin respuestas vacías, lenguaje claro, sin errores).\n\nDisponibilidad y habilidades técnicas alineadas con tu puesto buscado (por ejemplo, si es un rol DevOps, que mencione CI/CD, Docker, nubes, etc.).\n{\n  \"clasificación\": \"HOT | WARM | COLD\",\n  \"razón\": \"breve explicación de la decisión\"\n}\n\n\nDatos del formulario:\n\nNombre: {{ $json.Nombre }}\n\nCorreo: {{ $json['Dirección de correo electrónico'] }}\n\nResidencia: {{ $json.Residencia }}\n\nSección: {{ $json['Sección '] }}\n\ndel 1 al 10, cuanpaz se cree de realizar el trabajo: {{ $json['Cuán capaz te crees de hacer el trabajo?'] }}\nCurrículum o historial: {{ $json['Curriculom e historial de trabajo'] }}\n\nPortafolio: ",
+        "options": {
+          "systemMessage": "Sos un calificador de respuestas de solicitudes de trabajo profesional.\nTu trabajo es evaluar respuestas de GoogleForms y reconocer a las buenas oportunidades y potenciales."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        -112
+      ],
+      "id": "513c7b09-51da-4df4-9ef9-ba13026b5cf0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        112
+      ],
+      "id": "ab874f21-4df1-44f4-9351-84c8a2449293",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json['Marca temporal'] }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        112
+      ],
+      "id": "e8b4e671-f133-415a-b805-041e44b1a694",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.output }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "clasificacion",
+              "description": "Aca pones la clasificacion extraida."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        -112
+      ],
+      "id": "c8774f02-4a88-4350-98f1-67c0bc94d805",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        112
+      ],
+      "id": "6daf6307-dcb3-4bcc-9495-a779f51c9e31",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "Formularios",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $('Google Sheets Trigger').item.json.Nombre }}"
+            },
+            {
+              "fieldId": "info_personal",
+              "fieldValue": "={{ $('Google Sheets Trigger').item.json['Curriculom e historial de trabajo'] }}"
+            },
+            {
+              "fieldId": "experiencia",
+              "fieldValue": "={{ $('Google Sheets Trigger').item.json['Sección '] }}"
+            },
+            {
+              "fieldId": "correo",
+              "fieldValue": "={{ $('Google Sheets Trigger').item.json.Residencia }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        -112
+      ],
+      "id": "82d75bd1-1469-4273-a8d8-63bc2b780af8",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "mn8BXNRRKn1gSXWl",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0b8aeac9-5d31-4a43-b577-d370da273504",
+              "leftValue": "={{ $json.output.clasificacion }}",
+              "rightValue": "WARM",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "021cef09-0b68-4e3f-a7ef-061c682f1bf6",
+              "leftValue": "={{ $json.output.clasificacion }}",
+              "rightValue": "HOT",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        -112
+      ],
+      "id": "4f68a2ad-bc44-4d81-827e-dcc611fc235c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "770016936198204",
+        "recipientPhoneNumber": "+54 2342 15-48-3393",
+        "textBody": "={{ $json.message.content }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -240
+      ],
+      "id": "ded78faf-f445-4fe4-97db-87adff1c0c5b",
+      "name": "Send message",
+      "webhookId": "43486f12-0527-49c6-bbc9-d0ecdacf9c6c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "doWsmX9zltUMctPS",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Sos un agente profesional en notificar al usuario de un potencial empleado.\nRedactaras un mensaje estilo notificacion, y detalla lo minimo e indispensable.\nSolo te encargas de notificar y dar una breve sintesis,nada mas.\nEl analisis y los datos ya fueron procesados por otros colegas, vos solo te encargas de esta parte.",
+              "role": "system"
+            },
+            {
+              "content": "=Para usar como guía de mensaje y de contexto:\nEste es el formulario respondido:\n-Correo: {{ $('Google Sheets Trigger').item.json['Dirección de correo electrónico'] }}\n-Nombre: {{ $('Google Sheets Trigger').item.json.Nombre }}\n-Experiencia:\n-Datos de contacto:\n-Residencia:\n-Seccionque quiere especialziarse:{{ $('Google Sheets Trigger').item.json['Sección '] }}\nCuan capaz se cree de realizar el trabajo:{{ $('Google Sheets Trigger').item.json['Cuán capaz te crees de hacer el trabajo?'] }}\nPortafolio:\n\nEsta es la resolucion de otra IA:\n{{ $('AI Agent').item.json.output }}\n\n\nDevuelve solo el mensaje de notificacion de cuan interesante es tenerlo en la empresa.\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        848,
+        -240
+      ],
+      "id": "9a463ca5-35ec-40b9-ba3d-c4bae460e670",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Sos un asistente creador de mails profesional.\nTu tarea es redactar los mails de seguimiento ante un nuevo potencial empleado de trabajo. ",
+        "options": {
+          "systemMessage": "=Describele brevemente que teneos interes en el y que nos gustaria saber mas sobre el.\nTene en cuenta que dentro el siguiente formulario (su formulario de trabajo) podes utilizar sus virtudes yd efectos como herramientas para redactar el mensaje de seguimiento:\n-Correo: {{ $('Google Sheets Trigger').item.json['Dirección de correo electrónico'] }}\n-Nombre: {{ $('Google Sheets Trigger').item.json.Nombre }}\n-Experiencia:{{ $('Google Sheets Trigger').item.json['Curriculom e historial de trabajo'] }}\n-Datos de contacto:{{ $('Google Sheets Trigger').item.json['Datos de contacto.'] }}\n-Residencia:{{ $('Google Sheets Trigger').item.json.Residencia }}\n-Seccion que quiere especialziarse:{{ $('Google Sheets Trigger').item.json['Sección '] }}\nCuan capaz se cree de realizar el trabajo:{{ $('Google Sheets Trigger').item.json['Cuán capaz te crees de hacer el trabajo?'] }}\n\nEsta es la resolucion de otra IA con la que trabajas en conjunto.\n{{ $('AI Agent').item.json.output }}\n\nAl final del correo coloca:\n\"Muchas gracias,CEO de Paperruti.\n\"\nDevuelve UNICAMENTE el mensaje para el cliente potencial en el siguiente formato:\n{\n\"destinatario\":\"\",\n\"asunto\":\"\",\n\"cuerpo\":\"\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1424,
+        -240
+      ],
+      "id": "e3424e06-efb8-4af6-954d-dbece43e41c2",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1424,
+        -16
+      ],
+      "id": "0b393e86-3bbe-4cca-a6ea-24e478ad5fee",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "kj,ljk,"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        -16
+      ],
+      "id": "c22714bd-e05e-475f-9fdb-3aef478f04e2",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.destinatario }}",
+        "subject": "={{ $json.output.asunto }}",
+        "message": "={{ $json.output.cuerpo }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2128,
+        -240
+      ],
+      "id": "5c968482-5452-46cc-9b79-7c396d6a8c34",
+      "name": "Send a message",
+      "webhookId": "9a9d4fa2-3862-4840-9e90-e4fc38cb2dc3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7uI6dVH8YGByyuDX",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.output }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "destinatario",
+              "description": "aca colocas la informacion de destinatario"
+            },
+            {
+              "name": "asunto",
+              "description": "el asunto extraido"
+            },
+            {
+              "name": "cuerpo",
+              "description": "el body del emnsaje extraido"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1776,
+        -240
+      ],
+      "id": "c231056d-ac12-4f53-b5da-f8374cc3d315",
+      "name": "Information Extractor1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-3.5-turbo",
+          "mode": "list",
+          "cachedResultName": "gpt-3.5-turbo"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1776,
+        -16
+      ],
+      "id": "b94c1fcf-41a4-4455-a1ed-ff0d1737c3e0",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "8lEy5hsJSNSyipd3",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Mejorar: \n\n\nrompt del AI Agent demasiado largo:\n\nTu prompt tiene 400+ palabras\nOpenAI cobra por tokens, esto es costoso\nMejora: Separalo en:\n\nSystem message: Quién sos y qué hacés\nUser message: Solo los datos y la pregunta\n\n\n\n\nValidación de datos faltante:\n\n¿Qué pasa si alguien pone \"asdasd\" en el CV?\n¿Qué si el email es inválido?\nSugerencia: Agregá un nodo \"Switch\" antes del AI Agent para validar campos requeridos\n\n\nExtracción de información redundante:\n\nUsás Information Extractor DESPUÉS del AI Agent\nPero el AI Agent ya devuelve JSON estructurado\nOptimización: Configurá el AI Agent para que devuelva JSON directamente (usa JSON mode en OpenAI)\n\n\nHard-coded WhatsApp number:\n\njavascript   \"recipientPhoneNumber\": \"+54 2342 15-48-3393\"\n\nMejor práctica: Usá una variable de entorno o un campo en Supabase\n\n\nEmail de seguimiento problemático:\n\nEl prompt dice \"devuelve ÚNICAMENTE el mensaje en formato JSON\"\nPero después usás Information Extractor\nInconsistencia que puede causar errores\n\n\nFalta tracking:\n\nNo guardás en Supabase si el email se envió exitosamente\nNo tenés timestamp de cuándo se contactó al lead\nCrítico para un CRM real",
+        "height": 624,
+        "width": 2576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -752
+      ],
+      "id": "91646c66-6e9b-40d5-8437-e4c6544550fc",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Marca temporal": 45958.956720682865,
+          "Dirección de correo electrónico": "gonchalinha@gmail.com",
+          "Nombre": "Pedrito Pastor",
+          "Curriculom e historial de trabajo": "dasdasdasasda.112.ddasa.asdasd.asdas-dasdas-dasdada-sdasdasda-sdasdasd",
+          "Datos de contacto.": "gonchalinha@gmail.com tel :2342483393",
+          "Residencia": "bragado",
+          "Sección ": "DEVOps",
+          "Cuán capaz te crees de hacer el trabajo?": 9,
+          "Fecha de nacimiento": 36674,
+          "Cargá tu portafolio.": "https://drive.google.com/open?id=1qgPpYA_Nn-fK_eWOVFZWJKDtsEereQWt"
+        }
+      }
+    ],
+    "AI Agent": [
+      {
+        "json": {
+          "output": "{\n  \"clasificación\": \"COLD\",\n  \"razón\": \"El candidato presenta información incoherente y poco clara en el currículum, no proporciona portafolio ni detalles de experiencia relevante, y las respuestas carecen de profesionalismo y alineación con las habilidades técnicas requeridas para DevOps.\"\n}"
+        }
+      }
+    ],
+    "Information Extractor": [
+      {
+        "json": {
+          "output": {
+            "clasificacion": "COLD"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4dabf6ab-d426-46a6-99ce-a3a2f51f7259",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "pwFTpE7O46DZfsD0",
+  "tags": []
+}

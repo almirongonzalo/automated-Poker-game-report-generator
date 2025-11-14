@@ -1,0 +1,1184 @@
+{
+  "name": "SCRAPEO TOTAL",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            },
+            {
+              "field": "cronExpression"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1472,
+        368
+      ],
+      "id": "6e21497f-23f4-4152-a441-8abebbf2f9aa",
+      "name": "Cron"
+    },
+    {
+      "parameters": {
+        "url": "https://api.promiedos.com.ar/games/today",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -736,
+        0
+      ],
+      "id": "0d29bc16-cac7-4fac-96dd-343c05e0d3dd",
+      "name": "api_promiedos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ligas = {};\n\nfor (const liga of $json.leagues) {\n  // Creamos un nuevo objeto solo con los campos que queremos conservar de la liga\n  ligas[liga.name] = {\n    id: liga.id,\n    url_name: liga.url_name,\n    country_id: liga.country_id,\n    country_name: liga.country_name,\n    games: liga.games?.map(game => ({\n      ...game,\n      teams: game.teams?.map(team => {\n        // Creamos un nuevo objeto para el equipo, excluyendo los campos no deseados\n        const { colors, short_name, allow_open, ...restTeam } = team;\n        return restTeam;\n      })\n    }))\n  };\n}\n\nreturn [{ ligas }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        0
+      ],
+      "id": "153587f2-5c29-4d24-9255-ae448aab95b3",
+      "name": "objetos_ligas"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\n\nconst ligas = items[0].json.ligas;\nfor (const ligaName in ligas) {\n  const liga = ligas[ligaName];\n  const country = liga.country_name;\n  for (const game of liga.games) {\n    result.push({\n      league: ligaName,\n      country,\n      match: `${game.teams[0].name} vs ${game.teams[1].name}`,\n      start_time: game.start_time,\n      status: game.status.name,\n      tv_networks: game.tv_networks ? game.tv_networks.map(tv => tv.name) : [],\n      scores: game.scores || null,\n      url: `https://www.promiedos.com.ar/game/${game.url_name}/${game.id}`\n    });\n  }\n}\n\nreturn result.map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        0
+      ],
+      "id": "38cd6207-1b89-4f6d-ba0a-e5b7648336e3",
+      "name": "items_ligas_partidos"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -288,
+        96
+      ],
+      "id": "d8f6a0df-e3d1-442b-afc6-f5abc3d64826",
+      "name": "juntar_items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "71e70cde-e964-41ac-9287-525a7b8d15df",
+              "name": "start_time",
+              "value": "={{ DateTime.fromFormat($json.start_time, \"dd-MM-yyyy HH:mm\").toFormat(\"dd-MM-yyyy\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -96
+      ],
+      "id": "ff1f9ad1-c36c-424b-9ca2-e078595f5b83",
+      "name": "extraer_fecha"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        96
+      ],
+      "id": "86ed4799-6c8f-4909-80b3-e29044d043f3",
+      "name": "remover_duplicados"
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "title": "={{ $json.start_time }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        128,
+        -96
+      ],
+      "id": "8ebaa519-0b2d-4f98-8bac-a12dea2a5bdf",
+      "name": "crear_plantilla",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KTiYlRRgD1zmiJ5j",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/folders/1gZO7ZO0j_5wPOX7ceqtH6VPV7zWMYuXe",
+          "mode": "url"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        272,
+        96
+      ],
+      "id": "27e0854f-d304-4ac9-8f2c-d7b6e80c1e0d",
+      "name": "mover_plantilla",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "8OrlsqrbLFcaCjeS",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ccff7e83-be1e-4a5b-a400-9da270e4d7fb",
+              "name": "id_sheets",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "cff7d90b-db60-49a2-b827-e15db2db2e03",
+      "name": "plantilla_id"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        656,
+        -16
+      ],
+      "id": "85f4a90f-b307-4657-8b3a-2621364636f3",
+      "name": "todo_junto"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "fd103d4e-1c26-4032-953e-98ea87f6737a",
+      "name": "loop_items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8be132b0-591e-4ba4-90fb-ec4c0454259a",
+              "name": "FECHA",
+              "value": "={{ DateTime.fromFormat($json.start_time, \"dd-MM-yyyy HH:mm\").toFormat(\"dd-MM-yyyy\") }}",
+              "type": "string"
+            },
+            {
+              "id": "058d4cc5-8815-42b8-aa07-b1c1b59573d2",
+              "name": "PAIS",
+              "value": "={{ $json.country }}",
+              "type": "string"
+            },
+            {
+              "id": "a65af1de-8c51-457f-bc38-5b3ceeaf39a5",
+              "name": "LIGA",
+              "value": "={{ $json.league }}",
+              "type": "string"
+            },
+            {
+              "id": "9e11566f-8e22-45ec-9198-fe266a8d6ec8",
+              "name": "HORARIO",
+              "value": "={{ DateTime.fromFormat($json.start_time, \"dd-MM-yyyy HH:mm\").toFormat(\"HH:mm\") }}",
+              "type": "string"
+            },
+            {
+              "id": "4eeeccbf-f47a-40b4-8d7a-ef0feb6021b6",
+              "name": "LOCAL",
+              "value": "={{ $json[\"match\"].split(\" vs \")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "c01f9edf-2518-403b-bda0-bf33f0b3bbbc",
+              "name": "VISITANTE",
+              "value": "={{ $json[\"match\"].split(\" vs \")[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "e3ad001b-82ec-4207-8ec2-25d58b94a74f",
+              "name": "TV ARG",
+              "value": "={{ $json.tv_networks }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "9d86cb15-ff0d-43e4-a21b-061c5a93faa2",
+      "name": "emprolijar_info"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $node[\"crear_plantilla\"].json[\"spreadsheetId\"] }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RchXsoKuV7OAdtOdSdlLuMzHbr7xYJKmoOhJBFuuXPk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id_sheets"
+          ],
+          "schema": [
+            {
+              "id": "id_sheets",
+              "displayName": "id_sheets",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "league",
+              "displayName": "league",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "match",
+              "displayName": "match",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "start_time",
+              "displayName": "start_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tv_networks",
+              "displayName": "tv_networks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "scores",
+              "displayName": "scores",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1408,
+        144
+      ],
+      "id": "a799240f-eeb4-4fbf-bacf-92ea6f312879",
+      "name": "completar_plantilla",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KTiYlRRgD1zmiJ5j",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Extracción, procesado y simplificado\n# de la información de partidos",
+        "height": 544,
+        "width": 880,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        -208
+      ],
+      "id": "f1900030-3686-4eac-ae91-6468e96d0b35",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ DateTime.fromFormat($('Cron').item.json[\"Readable date\"].replace(/(\\d+)(st|nd|rd|th)/, '$1'), \"MMMM d yyyy, hh:mm:ss a\").toFormat(\"dd-MM-yyyy\") }}",
+        "limit": 400,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1gZO7ZO0j_5wPOX7ceqtH6VPV7zWMYuXe",
+            "mode": "list",
+            "cachedResultName": "Promiedos",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1gZO7ZO0j_5wPOX7ceqtH6VPV7zWMYuXe"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1232,
+        368
+      ],
+      "id": "3d700316-bb67-40df-b27d-a40cd796f508",
+      "name": "consultar_archivo",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "8OrlsqrbLFcaCjeS",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1bc08f93-c9d7-441b-8467-2fb1ad6394db",
+              "leftValue": "={{ $json.fecha }}",
+              "rightValue": "={{ DateTime.fromFormat($('Cron').item.json[\"Readable date\"].replace(/(\\d+)(st|nd|rd|th)/, '$1'), \"MMMM d yyyy, hh:mm:ss a\").toFormat(\"dd-MM-yyyy\") }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -960,
+        368
+      ],
+      "id": "296d9c5b-d102-4af2-b1c7-9f11206044ba",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "https://api.promiedos.com.ar/games/today",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -736,
+        752
+      ],
+      "id": "5e090af3-8540-4b19-ab29-ee7ce2d397e7",
+      "name": "api_promiedos1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ligas = {};\n\nfor (const liga of $json.leagues) {\n  // Creamos un nuevo objeto solo con los campos que queremos conservar de la liga\n  ligas[liga.name] = {\n    id: liga.id,\n    url_name: liga.url_name,\n    country_id: liga.country_id,\n    country_name: liga.country_name,\n    games: liga.games?.map(game => ({\n      ...game,\n      teams: game.teams?.map(team => {\n        // Creamos un nuevo objeto para el equipo, excluyendo los campos no deseados\n        const { colors, short_name, allow_open, ...restTeam } = team;\n        return restTeam;\n      })\n    }))\n  };\n}\n\nreturn [{ ligas }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        752
+      ],
+      "id": "a50e59cb-8671-44d5-8412-d4733a576a3c",
+      "name": "objetos_ligas1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = [];\n\nconst ligas = items[0].json.ligas;\nfor (const ligaName in ligas) {\n  const liga = ligas[ligaName];\n  const country = liga.country_name;\n  for (const game of liga.games) {\n    result.push({\n      league: ligaName,\n      country,\n      match: `${game.teams[0].name} vs ${game.teams[1].name}`,\n      start_time: game.start_time,\n      status: game.status.name,\n      tv_networks: game.tv_networks ? game.tv_networks.map(tv => tv.name) : [],\n      scores: game.scores || null,\n      url: `https://www.promiedos.com.ar/game/${game.url_name}/${game.id}`\n    });\n  }\n}\n\nreturn result.map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        752
+      ],
+      "id": "c8abd5ce-c6dd-448d-a9da-92066292d07f",
+      "name": "items_ligas_partidos1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        848,
+        752
+      ],
+      "id": "4a9eb716-728a-44b9-8893-b98d8b1ccdf3",
+      "name": "loop_items1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8be132b0-591e-4ba4-90fb-ec4c0454259a",
+              "name": "FECHA",
+              "value": "={{ DateTime.fromFormat($json.start_time, \"dd-MM-yyyy HH:mm\").toFormat(\"dd-MM-yyyy\") }}",
+              "type": "string"
+            },
+            {
+              "id": "058d4cc5-8815-42b8-aa07-b1c1b59573d2",
+              "name": "PAIS",
+              "value": "={{ $json.country }}",
+              "type": "string"
+            },
+            {
+              "id": "a65af1de-8c51-457f-bc38-5b3ceeaf39a5",
+              "name": "LIGA",
+              "value": "={{ $json.league }}",
+              "type": "string"
+            },
+            {
+              "id": "9e11566f-8e22-45ec-9198-fe266a8d6ec8",
+              "name": "HORARIO",
+              "value": "={{ DateTime.fromFormat($json.start_time, \"dd-MM-yyyy HH:mm\").toFormat(\"HH:mm\") }}",
+              "type": "string"
+            },
+            {
+              "id": "e361ceea-bf8e-4a38-9e39-e9b0e8f306b7",
+              "name": "LOCAL",
+              "value": "={{ $json[\"match\"].split(\" vs \")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "2b8a1727-880f-4aa2-8f95-bf20d1521dbd",
+              "name": "VISITANTE",
+              "value": "={{ $json[\"match\"].split(\" vs \")[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "828700a9-c954-40c0-8385-0f8b4555fbaf",
+              "name": "RESULTADO",
+              "value": "={{ $json.scores }}",
+              "type": "string"
+            },
+            {
+              "id": "83560bda-7d0a-4419-98d8-91dcdf8ed37e",
+              "name": "ESTADO",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1072,
+        768
+      ],
+      "id": "18f181ff-d29f-4775-806d-000154f29568",
+      "name": "emprolijar_info1"
+    },
+    {
+      "parameters": {
+        "content": "# Extracción, procesado y simplificado\n# de la información de partidos",
+        "height": 544,
+        "width": 896,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        544
+      ],
+      "id": "13cd728e-7267-4567-b55e-4927572c2c78",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# Actualizado del documento",
+        "height": 544,
+        "width": 896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        544
+      ],
+      "id": "0bb02902-1f13-4a11-8010-0ec0ebb2ab6f",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# Consultar existencia del documento\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "height": 368,
+        "width": 400,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        224
+      ],
+      "id": "fde88c2c-b98a-4631-8354-c49ad7813708",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# Creación y almacenado del documento",
+        "height": 544,
+        "width": 592,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -208
+      ],
+      "id": "a58bb0ca-d120-4ffc-b06f-45167bafa336",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n",
+        "height": 176,
+        "width": 592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        128,
+        704
+      ],
+      "id": "bd59d57f-419e-4b98-b71b-bca96dc01e2b",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "# =Completado del documento con la info",
+        "height": 544,
+        "width": 896
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        704,
+        -208
+      ],
+      "id": "10bd8d6b-288f-492d-b89a-e0083b46ab72",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('consultar_archivo').item.json.id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fMdSp2fJ7QhZHo66MWYDtk1lRewRwArJDrMmhgsTib8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "FECHA": "={{ $json.FECHA }}",
+            "PAIS": "={{ $json.PAIS }}",
+            "LIGA": "={{ $json.LIGA }}",
+            "HORARIO": "={{ $json.HORARIO }}",
+            "VISITANTE": "={{ $json.VISITANTE }}",
+            "LOCAL": "={{ $json.LOCAL }}"
+          },
+          "matchingColumns": [
+            "LOCAL"
+          ],
+          "schema": [
+            {
+              "id": "FECHA",
+              "displayName": "FECHA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PAIS",
+              "displayName": "PAIS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LIGA",
+              "displayName": "LIGA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "HORARIO",
+              "displayName": "HORARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LOCAL",
+              "displayName": "LOCAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VISITANTE",
+              "displayName": "VISITANTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "TV ARG",
+              "displayName": "TV ARG",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1392,
+        768
+      ],
+      "id": "10767e7e-2c52-40e1-bf8f-2d73b781b1cd",
+      "name": "actualizar_plantilla",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KTiYlRRgD1zmiJ5j",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 4
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        768
+      ],
+      "id": "a680de79-bafd-4705-a042-ce1f9e486868",
+      "name": "aguanta",
+      "webhookId": "96c01e1b-f99e-476c-9e0b-ec0e52c4a42e"
+    },
+    {
+      "parameters": {
+        "amount": 4
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        64
+      ],
+      "id": "7c889f2b-64c7-4552-9726-fa321398fd12",
+      "name": "espera",
+      "webhookId": "96c01e1b-f99e-476c-9e0b-ec0e52c4a42e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3889a0aa-11b1-4d21-9ccd-367e6f9862db",
+              "name": "fecha",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1088,
+        368
+      ],
+      "id": "b76f9485-7861-4d02-9633-07263d74628e",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron": {
+      "main": [
+        [
+          {
+            "node": "consultar_archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "api_promiedos": {
+      "main": [
+        [
+          {
+            "node": "objetos_ligas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "objetos_ligas": {
+      "main": [
+        [
+          {
+            "node": "items_ligas_partidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "items_ligas_partidos": {
+      "main": [
+        [
+          {
+            "node": "juntar_items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "todo_junto",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "juntar_items": {
+      "main": [
+        [
+          {
+            "node": "extraer_fecha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extraer_fecha": {
+      "main": [
+        [
+          {
+            "node": "remover_duplicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "remover_duplicados": {
+      "main": [
+        [
+          {
+            "node": "crear_plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crear_plantilla": {
+      "main": [
+        [
+          {
+            "node": "mover_plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mover_plantilla": {
+      "main": [
+        [
+          {
+            "node": "plantilla_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "plantilla_id": {
+      "main": [
+        [
+          {
+            "node": "todo_junto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "todo_junto": {
+      "main": [
+        [
+          {
+            "node": "loop_items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loop_items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "emprolijar_info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "emprolijar_info": {
+      "main": [
+        [
+          {
+            "node": "espera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "completar_plantilla": {
+      "main": [
+        [
+          {
+            "node": "loop_items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_archivo": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "api_promiedos1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "api_promiedos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "api_promiedos1": {
+      "main": [
+        [
+          {
+            "node": "objetos_ligas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "objetos_ligas1": {
+      "main": [
+        [
+          {
+            "node": "items_ligas_partidos1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "items_ligas_partidos1": {
+      "main": [
+        [
+          {
+            "node": "loop_items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loop_items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "emprolijar_info1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "emprolijar_info1": {
+      "main": [
+        [
+          {
+            "node": "aguanta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "actualizar_plantilla": {
+      "main": [
+        [
+          {
+            "node": "loop_items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "aguanta": {
+      "main": [
+        [
+          {
+            "node": "actualizar_plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "espera": {
+      "main": [
+        [
+          {
+            "node": "completar_plantilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "71fc6e06-aa58-4b7a-9fd3-15a71ae598ab",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "P1b5FkKycBEqJe6v",
+  "tags": [
+    {
+      "createdAt": "2025-08-28T18:33:28.540Z",
+      "updatedAt": "2025-08-28T18:33:28.540Z",
+      "id": "QcmoD8Z20Ft5J4lm",
+      "name": "Sheets"
+    }
+  ]
+}

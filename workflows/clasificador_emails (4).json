@@ -1,0 +1,759 @@
+{
+  "name": "clasificador_emails",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "includeSpamTrash": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -992,
+        256
+      ],
+      "id": "99730dc7-3abc-44fe-be7b-df1165d6fa64",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Lee este mail:\nEste es el mail:\nRemitente:{{ $json.From }}\nAsunto:{{ $json.Subject }}\nCuerpo:{{ $json.snippet }}\nCategoria del mail:{{ $json.labels[1].name }}\n\nSabiendo que:\nMail normal(mail de una persona,un medico,una clinica,instituto escolar,universidad,etc).\nMail urgente: cuando lo leas veras si es urgente o no.Ej, deudas,bancos comunicandose por algo en especial conmigo, no promociones.\nSpam: aqui clasificariamos todo lo referente a mails basura,por ejemplo:promociones,mail que pueden ser repetitivos,ofertas.\n\nY devueve en json como lo clasificarias dentro de estas opciones.\n-Spam\n-Urgente\n-Mail normal\n\n"
+            },
+            {
+              "content": "=Devolve en json con este esquema:\n[\n    {\n            \"clasificación\":\"(clasificacion que le diste)\",\n            \"remitente\": {{ $json.From }},\n            \"asunto\":{{ $json.Subject }},\n            \"snippet\": {{ $json.snippet }},\n            \"id\": {{ $json.id }}\n\n    }\n]",
+              "role": "system"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -800,
+        352
+      ],
+      "id": "33f7d1d9-2a8e-47fa-84a7-baf4fe6e1c8a",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "52f7c0fb-e7e2-429c-bb51-0b6f2610d234",
+                    "leftValue": "={{ $json.clasificacion }}",
+                    "rightValue": "Normal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NORMAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7a6b2c7e-bfdf-439e-864d-bb152e38e224",
+                    "leftValue": "={{ $json.clasificacion }}",
+                    "rightValue": "Urgente",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "URGENTE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cbc2662b-306d-4ed5-aeb2-6a55ae285c79",
+                    "leftValue": "={{ $json.clasificacion }}",
+                    "rightValue": "Spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SPAM"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -368,
+        336
+      ],
+      "id": "898aa178-49f0-4c3f-833c-7553e34a883e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "tableId": "emails",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_correo",
+              "fieldValue": "={{ $json.id }}"
+            },
+            {
+              "fieldId": "from",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.remitente }}"
+            },
+            {
+              "fieldId": "message_body",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.snippet }}"
+            },
+            {
+              "fieldId": "class",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.clasificacion }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "a120928b-6265-4eac-8013-542611e1acc0",
+      "name": "cargar_datos"
+    },
+    {
+      "parameters": {
+        "operation": "markAsUnread",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2e8d1e0a-4609-4e73-965b-721f032d958c",
+      "name": "marcar_no_leido",
+      "webhookId": "68f57825-7390-4b80-9fc5-0f2bf807bbd1"
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        16,
+        704
+      ],
+      "id": "cb21e72e-aeb5-4feb-a66c-cb7691b7bfb6",
+      "name": "marcar_leido",
+      "webhookId": "7d82424f-1265-47a3-8487-4bebc4e375ba"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        496,
+        704
+      ],
+      "id": "1757d8f8-5da4-443f-8cba-76961fc9538f",
+      "name": "borrar_spam",
+      "webhookId": "b67e0c18-ad9c-4691-8e63-a964b049d01c"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "1890139839",
+        "message": "=Hola, tenes un mensaje urgente en tu correo.\n\nRemitente: {{ $json.remitente }}\nAsunto:{{ $json.asunto }}\n\nMensaje:{{ $json.snippet }}\n\n\n\nQueres que respondamos ese mail?",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Asunto",
+              "placeholder": "Escribí el asunto..."
+            },
+            {
+              "fieldLabel": "Enviar a: (email)",
+              "fieldType": "email",
+              "placeholder": "xxxx@xmail.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Mensaje",
+              "fieldType": "textarea",
+              "placeholder": "Escribí tu mensaje...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "=Enviar archivo:\n(SOLO se admite [1] archivo en formato: .png, .jpg, .pdf)",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.png,.pdf"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        352
+      ],
+      "id": "338039d0-09bf-4342-8e86-6b100f0cc40f",
+      "name": "Send a text message",
+      "webhookId": "969564af-b397-41ed-9007-028f62c950b6"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.data['Enviar a: (email)'] }}",
+        "subject": "={{ $json.data.Asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.data.Mensaje }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        736,
+        512
+      ],
+      "id": "1ec46bae-10a1-426e-b352-b556d2901fbc",
+      "name": "sinAdjuntos",
+      "webhookId": "5bc0dba2-583c-4580-89ec-49338bfa325d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09fbc803-9e54-4546-a260-471cd5b04ef4",
+              "leftValue": "={{ $json.hayArchivo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        352
+      ],
+      "id": "3c920b5d-ef31-4efe-9bc3-cced2999a4ad",
+      "name": "sinAdjuntos?"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "includeSpamTrash": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -992,
+        432
+      ],
+      "id": "3bc83ecd-8be7-434a-8c40-1ed9afc7702b",
+      "name": "Gmail Trigger1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n// Ahora también extrae: id\n\n// --- helpers ---\nfunction stripAccents(str) {\n  return (str || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n}\n\nfunction normalizeKey(k) {\n  return stripAccents(String(k)).toLowerCase().trim();\n}\n\nconst TARGETS = {\n  'clasificacion': 'clasificacion',\n  'asunto': 'asunto',\n  'remitente': 'remitente',\n  'snippet': 'snippet',\n  'id': 'id',     // <- agregado\n};\n\n// Revisa si un objeto contiene al menos una clave objetivo\nfunction objectHasTargetKey(obj) {\n  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;\n  for (const key of Object.keys(obj)) {\n    if (TARGETS[normalizeKey(key)]) return true;\n  }\n  return false;\n}\n\n// Extrae valores (incluye id ahora)\nfunction extractFromObject(obj) {\n  const out = { clasificacion: null, asunto: null, remitente: null, snippet: null, id: null };\n  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;\n  for (const [k, v] of Object.entries(obj)) {\n    const nk = normalizeKey(k);\n    if (nk in TARGETS) {\n      out[TARGETS[nk]] = (v === undefined ? null : v);\n    }\n  }\n  return out;\n}\n\nfunction traverse(node, results) {\n  if (Array.isArray(node)) {\n    for (const item of node) traverse(item, results);\n    return;\n  }\n  if (node && typeof node === 'object') {\n    if (objectHasTargetKey(node)) {\n      results.push(extractFromObject(node));\n    }\n    for (const value of Object.values(node)) {\n      traverse(value, results);\n    }\n  }\n}\n\n// Process all input items and traverse their JSON to extract matching fields\nconst results = [];\nfor (const item of $input.all()) {\n  const extracted = [];\n  traverse(item.json, extracted);\n  for (const result of extracted) {\n    results.push({ json: result });\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        352
+      ],
+      "id": "ce9452cb-6d2b-42ec-bf69-abf2181db9fd",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Send a text message').item.json.data['Enviar a: (email)'] }}",
+        "subject": "={{ $('Send a text message').item.json.data.Asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.data.Mensaje }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "={{ 'Enviar_archivo___SOLO_se_admite__1__archivo_en_formato___png___jpg___pdf_' }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        192
+      ],
+      "id": "a3b92a52-5596-4377-b91b-8c86cae77aa5",
+      "name": "conAdjuntos",
+      "webhookId": "e23a5bf7-1913-4162-9d3b-cf50edd40693"
+    },
+    {
+      "parameters": {
+        "tableId": "emails",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_correo",
+              "fieldValue": "={{ $json.id_correo }}"
+            },
+            {
+              "fieldId": "from",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.remitente }}"
+            },
+            {
+              "fieldId": "message_body",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.snippet }}"
+            },
+            {
+              "fieldId": "class",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.clasificacion }}"
+            },
+            {
+              "fieldId": "respondido",
+              "fieldValue": "={{ $json['respondido?'] }}"
+            },
+            {
+              "fieldId": "id_respuesta",
+              "fieldValue": "={{ $json.id_respuesta }}"
+            },
+            {
+              "fieldId": "meesage_and_subject",
+              "fieldValue": "={{ $json.respuesta_asunto }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        192
+      ],
+      "id": "a54fddbe-c656-42e6-b3c8-cc8b3c1a2e7e",
+      "name": "cargar_datos1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n\nfor (const item of items) {\n\n  const data = item.json?.data ?? item.json;\n\n  // Nombre exacto del campo original\n  const originalField = \"Enviar archivo:\\n(SOLO se admite [1] archivo en formato: .png, .jpg, .pdf)\";\n\n  let archivo = data?.[originalField];\n\n  // Si es array, tomamos el primero\n  if (Array.isArray(archivo)) {\n    archivo = archivo[0];\n  }\n\n  const formatosValidos = [\n    \"application/pdf\",\n    \"image/png\",\n    \"image/jpeg\",\n    \"image/jpg\",\n  ];\n\n  // Detectar si hay archivo válido\n  const hayArchivo = archivo && archivo.mimetype && formatosValidos.includes(archivo.mimetype);\n\n  // ✅ Renombramos el campo: guardamos en item.json.archivo\n  item.json.archivo = archivo || null;\n  item.json.hayArchivo = !!hayArchivo;\n}\n\nreturn items;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        352
+      ],
+      "id": "aa7834fc-1bd3-4d73-92f1-5df0c6202a4c",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "tableId": "respuestas",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_correo",
+              "fieldValue": "={{ $json.id }}"
+            },
+            {
+              "fieldId": "from",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.remitente }}"
+            },
+            {
+              "fieldId": "message_body",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.snippet }}"
+            },
+            {
+              "fieldId": "class",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.clasificacion }}"
+            },
+            {
+              "fieldId": "respondido"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        944,
+        512
+      ],
+      "id": "48913ce6-065a-4734-ab33-42e5caf86d5e",
+      "name": "cargar_datos2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        944,
+        192
+      ],
+      "id": "2af35fcc-8d5c-484c-9666-71109f8abd16",
+      "name": "Get a message",
+      "webhookId": "a3e7dae3-3658-447b-aa4d-ef2205a9aeb8"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "96d2909b-2537-4430-bba7-c38c37eb789f",
+              "name": "clasificacion",
+              "value": "={{ $('Switch').item.json.clasificacion }}",
+              "type": "string"
+            },
+            {
+              "id": "a9ff341b-9b21-4fc0-b306-d8a80bb6940e",
+              "name": "asunto",
+              "value": "={{ $('Switch').item.json.asunto }}",
+              "type": "string"
+            },
+            {
+              "id": "30bd3315-e5b9-4787-972e-88ba4f0a56b5",
+              "name": "remitente",
+              "value": "={{ $('Switch').item.json.remitente }}",
+              "type": "string"
+            },
+            {
+              "id": "a40d1a6a-b174-420f-b302-b4b4b68bae53",
+              "name": "id_correo",
+              "value": "={{ $('Switch').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "0c09dee5-1524-41fc-bf1a-25bd65f561b4",
+              "name": "id_respuesta",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "7e1f7427-1891-49de-acda-ae68fd303e32",
+              "name": "respondido?",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "535f8bcd-baed-4fa4-9327-cc72cabe62c2",
+              "name": "respuesta_asunto",
+              "value": "=asunto: {{ $json.headers.subject }}.\nmensaje:{{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1136,
+        192
+      ],
+      "id": "e3786665-770d-4f6f-8484-386a3e701fe1",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {
+    "Code in JavaScript": [
+      {
+        "json": {
+          "clasificacion": "Urgente",
+          "asunto": "Complex automation for technical teams",
+          "remitente": "n8n.io <hello@info.n8n.io>",
+          "snippet": "These features are the reasons why technical teams love n8n ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏",
+          "id": "19a48bc796000730"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "marcar_no_leido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "marcar_leido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar_no_leido": {
+      "main": [
+        [
+          {
+            "node": "cargar_datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "marcar_leido": {
+      "main": [
+        [
+          {
+            "node": "borrar_spam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sinAdjuntos?": {
+      "main": [
+        [
+          {
+            "node": "conAdjuntos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "sinAdjuntos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "conAdjuntos": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sinAdjuntos": {
+      "main": [
+        [
+          {
+            "node": "cargar_datos2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "sinAdjuntos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "cargar_datos1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a32062ff-7ca0-47b7-afef-3ca7dcec8a77",
+  "meta": {
+    "instanceId": "edccb0064c252d93c9757ef98a62a9cea45d3169da25752086fde0c3f8112fc2"
+  },
+  "id": "E4NE3B8XK8yJndcC",
+  "tags": []
+}
